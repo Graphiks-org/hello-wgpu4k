@@ -1,16 +1,17 @@
 # Version catalog — every external library the project consumes is declared here.
-# The webgpu leaves (api, descriptors, browser, toolkit-core/surface/web) ride the
-# 0.1.0-SNAPSHOT line wgpu4k is built and CI-qualified against — the same line the
-# wgpu4k-webgpu-toolkit publication declares. wgpu4k itself stays a snapshot:
-# org.graphiks.webgpu:wgpu4k-webgpu-toolkit 1.0.0-SNAPSHOT publishes on the
-# GraphiksSnapshots repository (see settings.gradle.kts) with Kotlin 2.5.0 and the
-# kar.xz native packaging (KOTLIN_ARCHIVE). The kffi HarfBuzz wasm bridge is a
-# Maven Central release: org.graphiks.kffi:harfbuzz-wasm-js 0.1.0 — the same version
-# Kalligraphie pulls transitively, and its .klib ships the kffi-harfbuzz-web.mjs /
-# hb.mjs loaders the wasm build extracts next to the bundle.
+# The webgpu leaves (api, descriptors, browser, toolkit-core/surface/web) are consumed
+# as the Maven Central releases 0.1.0 — the same line hello-dawn4k and the dawn4k
+# publication use: only the binding floats as a snapshot, the portable contracts stay
+# frozen. wgpu4k itself stays a snapshot: org.graphiks.webgpu:wgpu4k-webgpu-toolkit
+# 1.0.0-SNAPSHOT publishes on the GraphiksSnapshots repository (see settings.gradle.kts)
+# with Kotlin 2.5.0 and the kar.xz native packaging (KOTLIN_ARCHIVE); Gradle orders the
+# 0.1.0 release above the toolkit's transitive 0.1.0-SNAPSHOT pins. The kffi HarfBuzz
+# wasm bridge is a Maven Central release: org.graphiks.kffi:harfbuzz-wasm-js 0.1.0 — the
+# same version Kalligraphie pulls transitively, and its .klib ships the
+# kffi-harfbuzz-web.mjs / hb.mjs loaders the wasm build extracts next to the bundle.
 
 [versions]
-webgpu = "0.1.0-SNAPSHOT"
+webgpu = "0.1.0"
 wgpu4k = "1.0.0-SNAPSHOT"
 kalligraphie = "1.0.0-SNAPSHOT"
 kffi = "0.1.0"

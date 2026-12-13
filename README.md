@@ -108,10 +108,11 @@ golden hash would not be (it varies with the driver).
 
 `org.graphiks.webgpu:wgpu4k-webgpu-toolkit:1.0.0-SNAPSHOT` (the wgpu-native
 toolkit: managed session, window/surface targets, glfw host, wgpu-typed
-handles) and `org.graphiks.webgpu:wgpu4k` (the binding) ride the snapshot line
-wgpu4k is built and CI-qualified against, together with the portable
-`org.graphiks.webgpu` leaves at `0.1.0-SNAPSHOT` (`api`, `descriptors`,
-`browser`, `toolkit-core`, `toolkit-surface`, `toolkit-web`), plus
+handles) and `org.graphiks.webgpu:wgpu4k` (the binding) are the only snapshot
+dependencies, resolved from the organization's Maven Central snapshots; the
+portable `org.graphiks.webgpu` leaves are the Maven Central releases `0.1.0`
+(`api`, `descriptors`, `browser`, `toolkit-core`, `toolkit-surface`,
+`toolkit-web`) — the same frozen line hello-dawn4k consumes — plus
 `org.graphiks.kalligraphie:kalligraphie` (+ `api`, `shaping`, `layout`,
 `raster-cpu` — the umbrella POM declares the leaves runtime-only), resolved
 from the organization's Maven Central snapshots; the JVM libraries embed
