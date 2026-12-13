@@ -31,7 +31,7 @@ private var statusText = ""
 /**
  * Web host, all Kotlin over the toolkit's web extension: `webToolkit()` fronts the browser's
  * native WebGPU and the canvas is a `CanvasSurfaceTarget` presented through the same
- * session/surface model the native hosts use through Dawn. Drag orbits, wheel zoom, M/button
+ * session/surface model the native hosts use through wgpu4k. Drag orbits, wheel zoom, M/button
  * toggles mode, R resets. The DOM keeps layout, controls (the mode button) and the fallback
  * card; the HUD stays the shared Kalligraphie glyph chain.
  */

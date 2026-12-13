@@ -70,7 +70,7 @@ class Frame(val view: GPUTextureView, val width: Int, val height: Int)
  * classes: shared scene buffers (Common), the photon radiosity lightmap (Radiosity),
  * the raster pipeline over an indexed quad mesh (Rasterizer), the ray-traced lightmap
  * view (Raytracer) and the tonemapping present pass (Tonemapper). Platform hosts
- * (GLFW window, Android DawnSurfaceView, iOS DawnMetalView) drive it through
+ * (GLFW window, Android WgpuSurfaceView, iOS WgpuMetalView) drive it through
  * [renderFrame] inside their own presentation scopes.
  */
 class CornellRenderer(

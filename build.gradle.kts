@@ -36,7 +36,7 @@ kotlin {
                 // wgpu4k has no web target: common code depends only on the portable
                 // WebGPU contracts; the native targets add wgpu4k through their own source sets.
                 api(libs.webgpu.api)
-                // dawn4k exposes webgpu-descriptors only as an implementation dependency, so consumers redeclare it.
+                // wgpu4k exposes webgpu-descriptors only as an implementation dependency, so consumers redeclare it.
                 api(libs.webgpu.descriptors)
                 implementation(libs.kotlinx.coroutines.core)
                 // The glyph chain (shaping, layout, CPU rasterization) is common to every
