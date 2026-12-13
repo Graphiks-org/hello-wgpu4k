@@ -8,8 +8,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
-import org.graphiks.dawn4k.webgpu.toolkit.surface.DawnMetalView
-import org.graphiks.dawn4k.webgpu.toolkit.surface.withDawnSurface
+import org.graphiks.wgpu.toolkit.surface.WgpuMetalView
+import org.graphiks.wgpu.toolkit.surface.withWgpuSurface
 import platform.CoreGraphics.CGRectMake
 import platform.UIKit.UIEvent
 import platform.UIKit.UIScreen
@@ -17,7 +17,7 @@ import platform.UIKit.UITouch
 import platform.UIKit.UIViewController
 
 /**
- * iOS host over the shared Cornell renderer: UIKit owns the DawnMetalView (Metal-backed),
+ * iOS host over the shared Cornell renderer: UIKit owns the WgpuMetalView (Metal-backed),
  * one finger drags orbit the camera, a double tap toggles rasterizer/raytracer. GPU
  * cleanup suspends without blocking UIKit's main queue, like the toolkit's sample host.
  *
@@ -50,10 +50,10 @@ private class CornellViewControllerImpl : UIViewController(nibName = null, bundl
     private var lastDownAt = 0.0
     private var lastPointer: Pair<Double, Double>? = null
     private var lastPinchDistance: Double? = null
-    private lateinit var metal: DawnMetalView
+    private lateinit var metal: WgpuMetalView
 
     override fun loadView() {
-        metal = DawnMetalView(CGRectMake(0.0, 0.0, 640.0, 480.0))
+        metal = WgpuMetalView(CGRectMake(0.0, 0.0, 640.0, 480.0))
         view = metal
     }
 
@@ -123,7 +123,7 @@ private class CornellViewControllerImpl : UIViewController(nibName = null, bundl
             previousCleanup?.join()
             val target = metal.target
             target.state.first { it.available && it.extent.width > 0 && it.extent.height > 0 }
-            withDawnSurface(target) { gpu, presentation ->
+            withWgpuSurface(target) { gpu, presentation ->
                 val format = checkNotNull(presentation.configuration.value).format
                 // Metal drawables are physical pixels (points × nativeScale): scale the
                 // HUD so it keeps its on-screen (point) size on @2x/@3x displays.

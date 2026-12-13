@@ -4,7 +4,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import org.graphiks.webgpu.toolkit.Session
-import org.graphiks.dawn4k.webgpu.toolkit.surface.DawnPresentation
+import org.graphiks.wgpu.toolkit.surface.WgpuPresentation
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -23,11 +23,11 @@ interface CornellHostState {
 
 /**
  * The Android/iOS render loop over the shared Cornell renderer: drains the camera
- * flag, renders and presents one Dawn frame at a time, tracks an EMA of the frame
+ * flag, renders and presents one wgpu frame at a time, tracks an EMA of the frame
  * time and refreshes the status overlay at 2 Hz, then drains the GPU on exit.
  */
 suspend fun Session.runCornellLoop(
-    presentation: DawnPresentation,
+    presentation: WgpuPresentation,
     state: CornellHostState,
     overlay: GlyphOverlay? = null,
 ) {
@@ -38,22 +38,26 @@ suspend fun Session.runCornellLoop(
     var emaFrameMs = 16.0
     try {
         while (currentCoroutineContext().isActive) {
-            // Average the full loop period (work + pacing delay), not the bare render
-            // work — otherwise the counter reports hundreds of fps nobody sees.
-            lastFrameAt?.let { previous ->
-                emaFrameMs = emaFrameMs * 0.9 + (previous.elapsedNow().inWholeNanoseconds / 1_000_000.0) * 0.1
-            }
-            lastFrameAt = timeSource.markNow()
             if (state.cameraDirty) {
                 state.consumeCameraDirty()
                 renderer.updateCamera(state.camera.basis())
             }
-            presentation.withFrame { frame ->
+            // Average the full loop period (work + pacing delay), not the bare render
+            // work — otherwise the counter reports hundreds of fps nobody sees. Only a
+            // presented frame feeds the estimate: a skipped frame (zero-sized or
+            // unavailable target) would inject a fake ~16 ms reading.
+            val presented = presentation.withFrame { frame ->
                 renderer.renderFrame(
                     Frame(frame.view, frame.extent.width, frame.extent.height),
                     state.mode, state.camera,
                 ) { encoder, rendered -> overlay?.draw(encoder, rendered) }
                 frame.present()
+            }
+            if (presented) {
+                lastFrameAt?.let { previous ->
+                    emaFrameMs = emaFrameMs * 0.9 + (previous.elapsedNow().inWholeNanoseconds / 1_000_000.0) * 0.1
+                }
+                lastFrameAt = timeSource.markNow()
             }
             if (timeSource.markNow() - lastStatusAt > 500.milliseconds) {
                 lastStatusAt = timeSource.markNow()
