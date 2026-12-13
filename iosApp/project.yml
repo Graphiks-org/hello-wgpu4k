@@ -28,6 +28,10 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.graphiks.hellowgpu4k.ios
+        # wgpu4k ships no Intel simulator slice (iosArm64 + iosSimulatorArm64 only):
+        # drop the x86_64 slice so the generic `xcodebuild -sdk iphonesimulator` build
+        # does not request an architecture Gradle cannot configure.
+        EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
         FRAMEWORK_SEARCH_PATHS: ["$(inherited)", "$(SRCROOT)/../build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"]
         INFOPLIST_KEY_CFBundleDisplayName: hello-wgpu4k
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
