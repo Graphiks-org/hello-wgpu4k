@@ -8,14 +8,14 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import org.graphiks.dawn4k.webgpu.toolkit.Dawn4kWebGpuToolkitExtension
-import org.graphiks.dawn4k.webgpu.toolkit.DawnSessionOptions
-import org.graphiks.dawn4k.webgpu.toolkit.glfw.DawnWindow
-import org.graphiks.dawn4k.webgpu.toolkit.glfw.DawnWindowEvent
-import org.graphiks.dawn4k.webgpu.toolkit.glfw.DawnWindowOptions
-import org.graphiks.dawn4k.webgpu.toolkit.glfw.withDawnWindow
-import org.graphiks.dawn4k.webgpu.toolkit.surface.DawnFrame
-import org.graphiks.dawn4k.webgpu.toolkit.surface.DawnPresentation
+import org.graphiks.wgpu.toolkit.Wgpu4kWebGpuToolkitExtension
+import org.graphiks.wgpu.toolkit.WgpuSessionOptions
+import org.graphiks.wgpu.toolkit.glfw.WgpuWindow
+import org.graphiks.wgpu.toolkit.glfw.WgpuWindowEvent
+import org.graphiks.wgpu.toolkit.glfw.WgpuWindowOptions
+import org.graphiks.wgpu.toolkit.glfw.withWgpuWindow
+import org.graphiks.wgpu.toolkit.surface.WgpuFrame
+import org.graphiks.wgpu.toolkit.surface.WgpuPresentation
 import org.graphiks.webgpu.toolkit.Session
 import kotlin.time.Duration.Companion.seconds
 
@@ -32,16 +32,16 @@ private const val GLFW_KEY_ESCAPE = 256
  * converges in surface space while M toggles the rasterizer (default) and raytracer
  * views; drag orbits, the wheel zooms, R resets, Escape closes.
  *
- * glfw.withDawnWindow owns the main-loop pump and runs the block admitted on the
+ * withWgpuWindow owns the main-loop pump and runs the block admitted on the
  * session's execution owner; the block receives the toolkit Session, and the
- * extension resolves the dawn-typed handles (the HUD adapter name).
+ * extension resolves the wgpu-typed handles (the HUD adapter name).
  */
 fun main() = runBlocking {
     val camera = OrbitCamera()
-    val extension = Dawn4kWebGpuToolkitExtension()
-    withDawnWindow(
-        windowOptions = DawnWindowOptions(title = "hello-wgpu4k — Cornell box", width = 960, height = 720),
-        sessionOptions = DawnSessionOptions(startupTimeout = 60.seconds),
+    val extension = Wgpu4kWebGpuToolkitExtension()
+    withWgpuWindow(
+        windowOptions = WgpuWindowOptions(title = "hello-wgpu4k — Cornell box", width = 960, height = 720),
+        sessionOptions = WgpuSessionOptions(startupTimeout = 60.seconds),
         extension = extension,
     ) { gpu, window, presentation ->
         val controls = OrbitControls(window, camera)
@@ -55,7 +55,7 @@ fun main() = runBlocking {
 }
 
 /** Folded window input into one collector; cameraDirty signals an orbit change. */
-private class OrbitControls(private val window: DawnWindow, val camera: OrbitCamera) {
+private class OrbitControls(private val window: WgpuWindow, val camera: OrbitCamera) {
     @Volatile var closeRequested = false
     @Volatile var cameraDirty = true
     @Volatile var toggleMode = false
@@ -65,11 +65,11 @@ private class OrbitControls(private val window: DawnWindow, val camera: OrbitCam
     suspend fun collect() {
         window.events.collect { event ->
             when (event) {
-                is DawnWindowEvent.PointerButton -> if (event.button == GLFW_BUTTON_LEFT) {
+                is WgpuWindowEvent.PointerButton -> if (event.button == GLFW_BUTTON_LEFT) {
                     dragging = event.action != GLFW_RELEASE
                     if (!dragging) lastPointer = null
                 }
-                is DawnWindowEvent.PointerMoved -> {
+                is WgpuWindowEvent.PointerMoved -> {
                     val previous = lastPointer
                     if (dragging && previous != null) {
                         camera.drag(event.x - previous.first, event.y - previous.second)
@@ -77,11 +77,11 @@ private class OrbitControls(private val window: DawnWindow, val camera: OrbitCam
                     }
                     lastPointer = event.x to event.y
                 }
-                is DawnWindowEvent.Scroll -> {
+                is WgpuWindowEvent.Scroll -> {
                     camera.zoom(event.y)
                     cameraDirty = true
                 }
-                is DawnWindowEvent.Key -> if (event.action == GLFW_PRESS) when (event.key) {
+                is WgpuWindowEvent.Key -> if (event.action == GLFW_PRESS) when (event.key) {
                     GLFW_KEY_R -> {
                         camera.reset()
                         cameraDirty = true
@@ -89,7 +89,7 @@ private class OrbitControls(private val window: DawnWindow, val camera: OrbitCam
                     GLFW_KEY_M -> toggleMode = true
                     GLFW_KEY_ESCAPE -> window.requestClose()
                 }
-                DawnWindowEvent.CloseRequested -> closeRequested = true
+                WgpuWindowEvent.CloseRequested -> closeRequested = true
                 else -> {}
             }
         }
@@ -98,16 +98,21 @@ private class OrbitControls(private val window: DawnWindow, val camera: OrbitCam
 
 /** The desktop render loop: shared renderer, Kalligraphie HUD. */
 private suspend fun renderCornellFrames(
-    extension: Dawn4kWebGpuToolkitExtension,
+    extension: Wgpu4kWebGpuToolkitExtension,
     gpu: Session,
-    presentation: DawnPresentation,
+    presentation: WgpuPresentation,
     controls: OrbitControls,
 ) {
     val renderer = CornellRenderer(
         gpu.device, gpu.queue, checkNotNull(presentation.configuration.value).format,
     )
     val overlay = GlyphOverlay(gpu.device, gpu.queue, renderer.format)
-    val adapterName = extension.dawnAdapter(gpu).info.description
+    // wgpu's adapter info can carry an empty description on some drivers; fall back
+    // through the identifying fields so the HUD line never comes out empty (the
+    // Kalligraphie facade refuses an empty editable line without an explicit BiDi level).
+    val info = extension.wgpuAdapter(gpu).info
+    val adapterName = sequenceOf(info.description, info.device, info.vendor)
+        .firstOrNull { it.isNotBlank() } ?: "wgpu adapter"
     var mode = RenderMode.RASTERIZER
     var emaFrameMs = 16.0
     var lastHudAt = System.nanoTime()
@@ -127,14 +132,18 @@ private suspend fun renderCornellFrames(
                 renderer.updateCamera(controls.camera.basis())
             }
             val frameStartedAt = System.nanoTime()
-            presentation.withFrame { frame ->
+            // A frame can be skipped (zero-sized or unavailable target): only a
+            // presented frame feeds the fps estimate.
+            val presented = presentation.withFrame { frame ->
                 renderer.renderFrame(frame.toFrame(), mode, controls.camera) { encoder, rendered ->
                     overlay.draw(encoder, rendered)
                 }
                 frame.present()
             }
             val frameMs = (System.nanoTime() - frameStartedAt) / 1_000_000.0
-            emaFrameMs = emaFrameMs * 0.9 + frameMs * 0.1
+            if (presented) {
+                emaFrameMs = emaFrameMs * 0.9 + frameMs * 0.1
+            }
             if (System.nanoTime() - lastHudAt > 500_000_000L) {
                 lastHudAt = System.nanoTime()
                 overlay.update(hudLines().joinToString("\n"))
@@ -153,5 +162,5 @@ private suspend fun renderCornellFrames(
     }
 }
 
-private fun DawnFrame.toFrame() =
+private fun WgpuFrame.toFrame() =
     org.graphiks.hellowgpu4k.Frame(view, extent.width, extent.height)
