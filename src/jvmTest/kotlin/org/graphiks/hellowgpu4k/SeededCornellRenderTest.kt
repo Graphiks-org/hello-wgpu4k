@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Headless regression suite over the real renderer: a seeded Dawn session renders the scene
+ * Headless regression suite over the real renderer: a seeded wgpu session renders the scene
  * offscreen and the assertions are structural or statistical — portable across GPUs, unlike a
  * golden byte hash. Covers the historical bugs: frozen accumulation (RNG frame correlation)
  * and the never-written camera uniform that blackened the raytracer.

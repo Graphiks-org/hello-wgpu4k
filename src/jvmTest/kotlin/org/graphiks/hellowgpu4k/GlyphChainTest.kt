@@ -26,9 +26,9 @@ import kotlin.test.assertTrue
 class GlyphChainTest {
     @Test
     fun shapedTextRasterizesAndBlendsOverTheTarget() = runBlocking {
-        withDawnSession { session ->
+        withWgpuSession { session ->
             // Native GPU calls must run on the session's execution owner: the extension
-            // creates the Dawn context on a dedicated thread — withDawnSession dispatches there.
+            // creates the Dawn context on a dedicated thread — withWgpuSession dispatches there.
             val hudText = HudText.openEmbedded(LIBERATION_SANS_TTF)
             assertTrue(hudText != null, "embedded font catalog should open")
             hudText!!.use { text ->

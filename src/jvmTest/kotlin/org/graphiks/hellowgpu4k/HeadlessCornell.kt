@@ -13,7 +13,7 @@ import org.graphiks.webgpu.descriptors.TextureDescriptor
 import org.graphiks.webgpu.toolkit.Session
 
 /**
- * Headless seeded rendering for tests: a window-less Dawn session renders [frames] frames of the
+ * Headless seeded rendering for tests: a window-less wgpu session renders [frames] frames of the
  * scene into a 640x480 RGBA8Unorm offscreen target through the real renderer (rasterizer or
  * raytracer), then reads the pixels back. The photon stream is seeded, so identical arguments
  * produce identical pixels on a given GPU/driver pair — statistics stay portable.
@@ -26,7 +26,7 @@ object HeadlessCornell {
     class Result(val photonsEmitted: Double, val rgba: ByteArray)
 
     fun render(frames: Int, seed: Long, mode: RenderMode): Result = runBlocking {
-        withDawnSession { session -> renderInSession(session, frames, seed, mode) }
+        withWgpuSession { session -> renderInSession(session, frames, seed, mode) }
     }
 
     internal suspend fun renderInSession(session: Session, frames: Int, seed: Long, mode: RenderMode): Result {

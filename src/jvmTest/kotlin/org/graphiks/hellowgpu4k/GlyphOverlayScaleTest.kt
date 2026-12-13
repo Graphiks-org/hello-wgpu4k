@@ -46,7 +46,7 @@ class GlyphOverlayScaleTest {
 
     @Test
     fun xxxhdpiStatusTextPlacesEveryGlyph() = runBlocking {
-        withDawnSession { session ->
+        withWgpuSession { session ->
             val statusText = listOf("60 fps · 0M photons · rasterizer", "az 0°  el 6°  zoom 3.1")
             // Densities up to 4x (Android xxxhdpi) quadruple the font pixels; the
             // atlas must still hold the whole two-line status without dropping a glyph.
@@ -66,7 +66,7 @@ class GlyphOverlayScaleTest {
 
     /** Draws one "8" through a [GlyphOverlay] at [scale] and returns the first lit pixel (column, row). */
     private suspend fun checkOverlayOrigin(scale: Float): Pair<Int, Int> = runBlocking {
-        withDawnSession { session ->
+        withWgpuSession { session ->
             session.device.createTexture(
                 TextureDescriptor(
                     size = Extent3D(width.toUInt(), height.toUInt()),
