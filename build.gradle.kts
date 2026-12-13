@@ -33,8 +33,8 @@ kotlin {
     sourceSets {
         val commonMain by getting {
             dependencies {
-                // dawn4k does not ship wasmJs: common code depends only on the portable
-                // WebGPU contracts; the native targets add Dawn through their own source sets.
+                // wgpu4k has no web target: common code depends only on the portable
+                // WebGPU contracts; the native targets add wgpu4k through their own source sets.
                 api(libs.webgpu.api)
                 // dawn4k exposes webgpu-descriptors only as an implementation dependency, so consumers redeclare it.
                 api(libs.webgpu.descriptors)
@@ -52,40 +52,40 @@ kotlin {
         }
         val jvmMain by getting {
             dependencies {
-                // The whole Dawn toolkit in one module: session, window/surface targets,
-                // the glfw host and the dawn-typed handles.
-                implementation(libs.dawn4k.webgpu.toolkit)
+                // The whole wgpu-native toolkit in one module: session, window/surface
+                // targets, the glfw host and the wgpu-typed handles.
+                implementation(libs.wgpu4k.webgpu.toolkit)
             }
         }
         val androidMain by getting {
             dependencies {
-                implementation(libs.dawn4k.webgpu.toolkit)
+                implementation(libs.wgpu4k.webgpu.toolkit)
             }
         }
         val iosArm64Main by getting {
             dependencies {
-                implementation(libs.dawn4k.webgpu.toolkit)
+                implementation(libs.wgpu4k.webgpu.toolkit)
             }
         }
         val iosSimulatorArm64Main by getting {
             dependencies {
-                implementation(libs.dawn4k.webgpu.toolkit)
+                implementation(libs.wgpu4k.webgpu.toolkit)
             }
         }
-        // The Dawn-backed mobile hosts (Android + iOS) share the render loop here.
-        // It cannot live in commonMain: the web target has no dawn4k dependency.
+        // The wgpu-backed mobile hosts (Android + iOS) share the render loop here.
+        // It cannot live in commonMain: the web target has no wgpu4k dependency.
         val mobileMain by creating { dependsOn(commonMain) }
         androidMain.dependsOn(mobileMain)
         iosArm64Main.dependsOn(mobileMain)
         iosSimulatorArm64Main.dependsOn(mobileMain)
         mobileMain.dependencies {
-            implementation(libs.dawn4k.webgpu.toolkit)
+            implementation(libs.wgpu4k.webgpu.toolkit)
         }
         // The two iOS targets share the UIKit host controller in iosMain, over the
         // shared mobile loop. The default hierarchy template is off (explicit edges
         // above), so the source set must be created and attached by hand — otherwise
         // src/iosMain compiles into nothing and the Xcode app cannot find
-        // CornellViewControllerKt. mobileMain already carries the dawn4k dependencies.
+        // CornellViewControllerKt. mobileMain already carries the wgpu4k dependencies.
         val iosMain by creating { dependsOn(mobileMain) }
         iosArm64Main.dependsOn(iosMain)
         iosSimulatorArm64Main.dependsOn(iosMain)
@@ -106,7 +106,7 @@ kotlin {
         val jvmTest by getting {
             dependencies {
                 implementation(kotlin("test"))
-                // SessionConfig/Session/openDawnSession come through the toolkit module: it
+                // SessionConfig/Session/openWgpuSession come through the toolkit module: it
                 // publishes the toolkit contracts as api.
             }
         }

@@ -29,7 +29,7 @@ kotlin {
 dependencies {
     implementation(project(":"))
     implementation(libs.kotlinx.coroutines.android)
-    // The library's androidMain holds the Dawn toolkit as implementation-only; a host app
-    // that touches DawnSurfaceView directly must redeclare it (like the library's own hosts).
-    implementation(libs.dawn4k.webgpu.toolkit)
+    // The library's androidMain holds the wgpu4k toolkit as implementation-only; a host app
+    // that touches the toolkit's surface view directly must redeclare it (like the hosts do).
+    implementation(libs.wgpu4k.webgpu.toolkit)
 }
