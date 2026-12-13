@@ -11,8 +11,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
-import org.graphiks.dawn4k.webgpu.toolkit.surface.DawnSurfaceView
-import org.graphiks.dawn4k.webgpu.toolkit.surface.withDawnSurface
+import org.graphiks.wgpu.toolkit.surface.WgpuSurfaceView
+import org.graphiks.wgpu.toolkit.surface.withWgpuSurface
 import org.graphiks.hellowgpu4k.CornellHostState
 import org.graphiks.hellowgpu4k.GlyphOverlay
 import org.graphiks.hellowgpu4k.OrbitCamera
@@ -20,10 +20,11 @@ import org.graphiks.hellowgpu4k.RenderMode
 import org.graphiks.hellowgpu4k.runCornellLoop
 
 /**
- * Android host over the shared Cornell renderer: the DawnSurfaceView supplies the
- * Vulkan-backed surface, one finger drags orbit the camera, a double tap toggles
- * rasterizer/raytracer. The status overlay is the shared Kalligraphie glyph chain,
- * like every other target. Lifecycle mirrors the toolkit's sample hosts.
+ * Android host over the shared Cornell renderer: the WgpuSurfaceView supplies the
+ * surface (Vulkan-backed where the device provides it), one finger drags orbit the
+ * camera, a double tap toggles rasterizer/raytracer. The status overlay is the shared
+ * Kalligraphie glyph chain, like every other target. Lifecycle mirrors the toolkit's
+ * sample hosts.
  */
 class CornellActivity : Activity(), CornellHostState {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -34,7 +35,7 @@ class CornellActivity : Activity(), CornellHostState {
     override val cameraDirty: Boolean get() = _cameraDirty
     override fun consumeCameraDirty() { _cameraDirty = false }
     private fun dirtyCamera() { _cameraDirty = true }
-    private lateinit var surface: DawnSurfaceView
+    private lateinit var surface: WgpuSurfaceView
     private var rendering: Job? = null
     private var cleanup: Job? = null
     private var lastDownAt = 0L
@@ -47,7 +48,7 @@ class CornellActivity : Activity(), CornellHostState {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        surface = DawnSurfaceView(this)
+        surface = WgpuSurfaceView(this)
         setContentView(surface)
     }
 
@@ -98,9 +99,9 @@ class CornellActivity : Activity(), CornellHostState {
             previousCleanup?.join()
             val target = surface.target
             target.state.first { it.available && it.extent.width > 0 && it.extent.height > 0 }
-            withDawnSurface(target) { gpu, presentation ->
+            withWgpuSurface(target) { gpu, presentation ->
                 val format = checkNotNull(presentation.configuration.value).format
-                // The Vulkan surface extent is in physical pixels: scale the HUD by the
+                // The surface extent is in physical pixels: scale the HUD by the
                 // display density so it keeps its on-screen (dp) size.
                 GlyphOverlay(
                     gpu.device, gpu.queue, format,
